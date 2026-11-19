@@ -1,14 +1,14 @@
 #pragma once
-#include "boundingBox.hpp"
-#include "color.hpp"
+#include "instance.hpp"
 #include "perlin.hpp"
+#include "primitive.hpp"
 #include "ray.hpp"
 #include "stb.hpp"
 #include "tiny_obj_loader.h"
 #include "vector.hpp"
 #include "yaml-cpp/yaml.h"
-#include <cstdint>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 /**
@@ -58,16 +58,17 @@ class Scene
   public:
     Camera mCamera;
 
-    // List of scene objects. Must be unique_ptr otherwise polymorphism breaks
+    // List of instances
+    std::vector<Instance> mInstances;
+
+    // List of primitives. Must be unique_ptr otherwise polymorphism breaks
     std::vector<std::unique_ptr<object::Primitive>> mPrimitives;
 
-    // List of OBJ files, containing their assets
-    std::vector<tinyobj::ObjReader> mObjReaders;
-    std::vector<std::string>        mObjFilenames;
+    // Map of paths to OBJ file readers
+    std::unordered_map<std::string, tinyobj::ObjReader> mObjReaders;
 
-    // List of textures
-    std::vector<std::unique_ptr<STBImage>> mTextures;
-    std::vector<std::string>               mTextureFilenames;
+    // Map of paths to texture image readers
+    std::unordered_map<std::string, STBImage> mTextures;
 
     Perlin mPerlin;
 
@@ -83,4 +84,9 @@ class Scene
     void load(std::string sceneYamlPath);
 
   private:
+    // Load each component of the YAML
+    void loadTextures(const YAML::Node &textures);
+    void loadModels(const YAML::Node &models);
+    void loadPrimitives(const YAML::Node &primitives);
+    void loadInstances(const YAML::Node &instances, const YAML::Node &primitives);
 };

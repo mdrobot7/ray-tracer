@@ -81,25 +81,60 @@ Scene::Scene() {}
 
 Scene::~Scene()
 {
-    for (const auto &i : mTextures)
+    for (auto &i : mTextures)
     {
-        i->free();
+        i.second.free();
     }
 }
 
 void Scene::load(std::string sceneYamlPath)
 {
-    size_t     index = 0;
-    YAML::Node data  = YAML::LoadFile(sceneYamlPath);
-
-    tinyobj::ObjReaderConfig readerConfig;
-    readerConfig.mtl_search_path = "./assets/materials"; // Hardcoded, fight me
+    YAML::Node data = YAML::LoadFile(sceneYamlPath);
 
     mPerlin = Perlin();
 
     // Look at scenes/sample.yaml for the format
     mCamera = Camera(data["camera"]);
-    for (const YAML::Node &i : data["objects"])
+
+    loadTextures(data["textures"]);
+    loadModels(data["models"]);
+    loadPrimitives(data["primitives"]);
+    loadInstances(data["instances"], data["primitives"]);
+}
+
+void Scene::loadTextures(const YAML::Node &textures)
+{
+    for (const YAML::Node &i : textures)
+    {
+        std::string path = i["path"].as<std::string>();
+        mTextures.insert({path, STBImage(path)});
+    }
+}
+
+void Scene::loadModels(const YAML::Node &models)
+{
+    tinyobj::ObjReaderConfig readerConfig;
+    readerConfig.mtl_search_path = "./assets/materials"; // Hardcoded, fight me
+
+    for (const YAML::Node &i : models)
+    {
+        std::string path           = i["path"].as<std::string>();
+        auto [inserted, _]         = mObjReaders.insert({path, tinyobj::ObjReader()});
+        tinyobj::ObjReader &reader = inserted->second;
+        if (!reader.ParseFromFile(path, readerConfig))
+        {
+            throw std::invalid_argument("OBJ file parse failed");
+        }
+    }
+}
+
+void Scene::loadPrimitives(const YAML::Node &primitives)
+{
+    size_t index = 0;
+
+    mPrimitives.resize(primitives.size());
+
+    for (const YAML::Node &i : primitives)
     {
         std::string type = i["type"].as<std::string>();
         try
@@ -110,56 +145,22 @@ void Scene::load(std::string sceneYamlPath)
                 // We could spend time deep-copying them out, but that seems foolish.
                 // Just keep the reader around.
 
-                // Don't load the same thing multiple times
-                size_t fileIndex;
-                for (fileIndex = 0; fileIndex < mObjFilenames.size(); fileIndex++)
-                {
-                    if (mObjFilenames[fileIndex] == i["path"].as<std::string>())
-                    {
-                        break;
-                    }
-                }
-                if (fileIndex != mObjFilenames.size())
-                {
-                    mPrimitives.push_back(
-                        std::make_unique<object::Model>(i, mObjReaders[fileIndex]));
-                }
-                else
-                {
-                    std::string path = i["path"].as<std::string>();
-                    mObjReaders.push_back(tinyobj::ObjReader());
-                    mObjFilenames.push_back(path);
-                    if (!mObjReaders.back().ParseFromFile(path, readerConfig))
-                    {
-                        throw std::invalid_argument("OBJ file parse failed");
-                    }
-                    mPrimitives.push_back(std::make_unique<object::Model>(i, mObjReaders.back()));
-                }
+                // Don't bother checking for existence because we'll fail earlier on YAML parsing
+                auto iter          = mObjReaders.find(i["model"]["path"].as<std::string>());
+                mPrimitives[index] = std::make_unique<object::Model>(i, iter->second);
             }
             else if (type == "sphere")
-            {
-                mPrimitives.push_back(std::make_unique<object::Sphere>(i));
-            }
+                mPrimitives[index] = std::make_unique<object::Sphere>(i);
             else if (type == "quadric")
-            {
-                mPrimitives.push_back(std::make_unique<object::Quadric>(i));
-            }
+                mPrimitives[index] = std::make_unique<object::Quadric>(i);
             else if (type == "triangle")
-            {
-                mPrimitives.push_back(std::make_unique<object::Triangle>(i));
-            }
+                mPrimitives[index] = std::make_unique<object::Triangle>(i);
             else if (type == "quad")
-            {
-                mPrimitives.push_back(std::make_unique<object::Quad>(i));
-            }
+                mPrimitives[index] = std::make_unique<object::Quad>(i);
             else if (type == "sphereVolume")
-            {
-                mPrimitives.push_back(std::make_unique<object::SphereVolume>(i));
-            }
+                mPrimitives[index] = std::make_unique<object::SphereVolume>(i);
             else
-            {
                 throw std::invalid_argument("Invalid object in scene");
-            }
         }
         catch (YAML::BadConversion const &e)
         {
@@ -175,17 +176,15 @@ void Scene::load(std::string sceneYamlPath)
         }
 
         // Fill in common attributes
-        auto &p         = mPrimitives.back();
+        auto &p         = mPrimitives[index];
         p->mSurface     = Color::stringToSurface(i["surface"].as<std::string>());
         p->mBoundingBox = p->boundingBox();
         if (p->mSurface == Color::Surface::DIELECTRIC)
-        {
             p->mIndexOfRefraction = i["indexOfRefraction"].as<float>();
-        }
         if (i["perlin"].as<bool>())
-        {
             p->mPerlin = &mPerlin;
-        }
+
+        // ints and strings are both yaml-cpp Scalars, no other way to type check.
         try
         {
             p->mColor = Color::intToColor(i["texture"].as<int>());
@@ -193,33 +192,38 @@ void Scene::load(std::string sceneYamlPath)
         catch (YAML::BadConversion const &)
         {
             if (type == "sphereVolume")
-            {
                 throw std::invalid_argument("Can't assign textures to volumes.");
-            }
 
-            // Texture is a path instead of a color
-            size_t      fileIndex;
-            std::string texture = i["texture"].as<std::string>();
-            for (fileIndex = 0; fileIndex < mTextureFilenames.size(); fileIndex++)
-            {
-                if (mTextureFilenames[fileIndex] == texture)
-                {
-                    break;
-                }
-            }
-            if (fileIndex == mTextureFilenames.size())
-            {
-                mTextures.push_back(std::make_unique<STBImage>(texture));
-                mTextureFilenames.push_back(texture);
-            }
-            p->mTexture = mTextures[fileIndex].get();
+            // Texture is a path instead of a color. Don't check for existence, we would've
+            // failed already
+            auto iter   = mTextures.find(i["texture"]["path"].as<std::string>());
+            p->mTexture = &iter->second;
         }
 
         index++;
     }
+}
 
-    if (mPrimitives.size() == 0)
+void Scene::loadInstances(const YAML::Node &instances, const YAML::Node &primitives)
+{
+    // Tedious: match all of the instances with their primitives. YAML::Nodes don't
+    // convert to std::unordered_map keys nicely, so instead we have to search manually.
+    // Still want to use YAML anchors/references though because it saves me a LOT
+    // of error checking.
+    for (const YAML::Node &i : instances)
     {
-        throw std::invalid_argument("No objects in the scene");
+        object::Primitive *primitive = nullptr;
+        size_t             p_idx     = 0;
+        for (const YAML::Node &p : primitives)
+        {
+            if (p.is(i["primitive"]))
+            {
+                primitive = mPrimitives[p_idx].get();
+                break;
+            }
+            p_idx++;
+        }
+
+        mInstances.emplace_back(i, *primitive);
     }
 }

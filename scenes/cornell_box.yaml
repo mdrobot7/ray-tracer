@@ -1,93 +1,94 @@
 ---
 # Standard Cornell box with a checkerboard floor. Contains five spheres, two triangles, one cone, and a monkey
 camera:
-  origin: [0, 50, -0.5]
-  front:  [0, 0, -1]
-  top:    [0, 1, 0]
+  origin: [0, 50, -0.5] # Center of the image plane
+  # Starts pointing down -Z with "up" being +Y and "right" being +X.
+  # Rotation about the X, Y, and Z axes *in that order* in *degrees*
+  rotation: [0, 0, 0]
   focalLength: 0.5
   emissiveGain: 2.5
-  defocusAngle: 0
+  defocusAngle: 0 # Larger = more blur, 0 = no blur
 
 textures:
-  checkerboard: &checkerboardTex
+  - &checkerboardTex
     path: "./assets/checkerboard.jpg"
-  duweReact: &duweReactTex
+  - &duweReactTex
     path: "./assets/duwe_react.jpg"
 
 models:
-  suzanne: &suzanneObj
+  - &suzanneObj
     path: "./assets/suzanne.obj"
 
 primitives:
-  floor: &floor
+  - &floor
     type: "quad"
     width:  [200, 0, 0]
     height: [0, 0, -200]
     surface: "diffuse"
     texture: *checkerboardTex
     perlin: false
-  leftWall: &leftWall
+  - &leftWall
     type: "quad"
     width:  [0, 0, -200]
     height: [0, 200, 0]
     surface: "diffuse"
     texture: 0x00FF00
     perlin: false
-  backWall: &backWall
+  - &backWall
     type: "quad"
     width:  [200, 0, 0]
     height: [0, 200, 0]
     surface: "diffuse"
     texture: 0xFFFFFF
     perlin: false
-  rightWall: &rightWall
+  - &rightWall
     type: "quad"
     width:  [0, 0, 200]
     height: [0, 200, 0]
     surface: "diffuse"
     texture: 0xFF0000
     perlin: false
-  ceiling: &ceiling
+  - &ceiling
     type: "quad"
     width:  [-200, 0, 0]
     height: [0, 0, -200]
     surface: "diffuse"
     texture: 0xFFFFFF
     perlin: false
-  light: &light
+  - &light
     type: "quad"
     width:  [-100, 0, 0]
     height: [0, 0, -100]
     surface: "emissive"
     texture: 0xFFFFFF
     perlin: false
-  frontWall: &frontWall
+  - &frontWall
     type: "quad"
     width:  [-200, 0, 0]
     height: [0, 200, 0]
     surface: "diffuse"
     texture: 0xFFFFFF
     perlin: false
-  duweSphere: &duweSphere
+  - &duweSphere
     type: "sphere"
     radius: 10
     surface: "diffuse"
-    texture: &duweReactTex
+    texture: *duweReactTex
     perlin: false
-  mirrorSphere: &mirrorSphere
+  - &mirrorSphere
     type: "sphere"
     radius: 20
     surface: "specular"
     texture: 0x000000
     perlin: false
-  glassSphere: &glassSphere
+  - &glassSphere
     type: "sphere"
     radius: 25
     surface: "dielectric"
     indexOfRefraction: 0.685
     texture: 0xFFFFFF
     perlin: false
-  duweTriangle: &duweTriangle
+  - &duweTriangle
     type: "triangle"
     vertices: # In winding order
       - [40, 40, -180]
@@ -98,22 +99,22 @@ primitives:
       - [1, 0]
       - [1, 1]
     surface: "diffuse"
-    texture: &duweReactTex
+    texture: *duweReactTex
     perlin: false
-  cloudSphere: &cloudSphere
+  - &cloudSphere
     type: "sphereVolume"
     radius: 15
     density: 0.05
     surface: "diffuse"
     texture: 0xFF8000
     perlin: false
-  perlinSphere: &perlinSphere
+  - &perlinSphere
     type: "sphere"
     radius: 20
     surface: "diffuse"
     texture: 0x5C79E0
     perlin: true
-  roofAboveGlass: &roofAboveGlass
+  - &roofAboveGlass
     type: "triangle"
     vertices:
       - [100, 70, -200]
@@ -126,7 +127,7 @@ primitives:
     surface: "diffuse"
     texture: 0xDA3CE6
     perlin: false
-  cone: &cone
+  - &cone
     # An upside-down cone with a height of 10
     type: "quadric"
     a2: 1
@@ -139,62 +140,47 @@ primitives:
     surface: "diffuse"
     texture: 0x5C79E0
     perlin: false
-  suzanne: &suzanne
+  - &suzanne
     type: "obj"
-    path: *suzanneObj
+    model: *suzanneObj
     surface: "diffuse"
     texture: 0x3D7DE3
     perlin: false
 
+# Instances of primitives. Optionally apply translation,
+# rotation, and scaling.
 instances:
-  floor:
-    primitive: *floor
+  - primitive: *floor
     origin: [-30, 20, -60]
-  leftWall:
-    primitive: *leftWall
+  - primitive: *leftWall
     origin: [-30, 20, -60]
-  backWall:
-    primitive: *backWall
+  - primitive: *backWall
     origin: [-30, 20, -60]
-  rightWall:
-    primitive: *rightWall
+  - primitive: *rightWall
     origin: [-30, 20, -60]
-  ceiling:
-    primitive: *ceiling
+  - primitive: *ceiling
     origin: [-30, 20, -60]
-  light:
-    primitive: *light
+  - primitive: *light
     origin: [-30, 20, -60]
-  frontWall:
-    primitive: *frontWall
+  - primitive: *frontWall
     origin: [-30, 20, -60]
-  duweSphere:
-    primitive: *duweSphere
+  - primitive: *duweSphere
     origin: [-30, 20, -60]
-  mirrorSphere:
-    primitive: *mirrorSphere
+  - primitive: *mirrorSphere
     origin: [-30, 20, -60]
-  glassSphere:
-    primitive: *glassSphere
+  - primitive: *glassSphere
     origin: [-30, 20, -60]
-  duweTriangle:
-    primitive: *duweTriangle
+  - primitive: *duweTriangle
+    origin: [0, 0, 0]
+  - primitive: *cloudSphere
+    origin: [-30, 20, -60]
+  - primitive: *perlinSphere
+    origin: [-30, 20, -60]
+  - primitive: *roofAboveGlass
     # Triangles are immutable
-  cloudSphere:
-    primitive: *cloudSphere
+  - primitive: *cone
     origin: [-30, 20, -60]
-  perlinSphere:
-    primitive: *perlinSphere
+  - primitive: *suzanne
     origin: [-30, 20, -60]
-  roofAboveGlass:
-    primitive: *roofAboveGlass
-    # Triangles are immutable
-  cone:
-    primitive: *cone
-    origin: [-30, 20, -60]
-  suzanne:
-    primitive: *suzanne
-    origin: [-30, 20, -60]
-    front: [0, 0, 1]
-    top: [0, 1, 0]
+    rotation: [0, 0, 0] # Rotation about the X, Y, and Z axes *in that order* in *degrees*
     scale: [10, 10, 10]

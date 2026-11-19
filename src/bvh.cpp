@@ -1,56 +1,49 @@
 #include "bvh.hpp"
+#include "boundingBox.hpp"
 #include "color.hpp"
-#include "scene.hpp"
+#include "instance.hpp"
 
 #include <algorithm>
 
 BoundingVolumeHierarchy::BoundingVolumeHierarchy()
 {
-    mPrimitive = NULL;
-    mLeft      = NULL;
-    mRight     = NULL;
+    mInstance = nullptr;
+    mLeft     = nullptr;
+    mRight    = nullptr;
 }
 
-BoundingVolumeHierarchy::BoundingVolumeHierarchy(
-    std::vector<std::unique_ptr<object::Primitive>> &primitives)
-    : BoundingVolumeHierarchy(primitives, 0, primitives.size())
+BoundingVolumeHierarchy::BoundingVolumeHierarchy(std::vector<Instance> &instances)
+    : BoundingVolumeHierarchy(instances, 0, instances.size())
 {
 }
 
-BoundingVolumeHierarchy::BoundingVolumeHierarchy(
-    std::vector<std::unique_ptr<object::Primitive>> &primitives, size_t start, size_t end)
+BoundingVolumeHierarchy::BoundingVolumeHierarchy(std::vector<Instance> &instances, size_t start,
+                                                 size_t end)
 {
     // See ray tracing in one weekend, their implementation is pretty smart.
     // Just modifying it so it fits how I have the rest of my system set up.
-    mPrimitive = NULL;
-    mLeft      = NULL;
-    mRight     = NULL;
+    mInstance = nullptr;
+    mLeft     = nullptr;
+    mRight    = nullptr;
 
     // Find the longest axis
     mBbox = BoundingBox();
-    for (int i = start; i < end; i++)
+    for (size_t i = start; i < end; i++)
     {
-        mBbox.merge(primitives[i]->mBoundingBox);
+        mBbox.merge(instances[i].getBoundingBox());
     }
-    int axis  = mBbox.largestAxis();
     int range = end - start;
 
-    // Go down the tree, generating nodes and assigning bounding boxes.
-    // Skip the camera, it doesn't have a bounding box (it's still a Primitive
-    // for json reasons).
+    // Go down the tree, generating nodes and assigning bounding boxes
     if (range == 1)
     {
-        mPrimitive = primitives[start].get();
-        mBbox      = mPrimitive->mBoundingBox;
+        mInstance = &instances[start];
+        mBbox     = mInstance->getBoundingBox();
     }
     else if (range == 2)
     {
-        mLeft              = new BoundingVolumeHierarchy();
-        mLeft->mPrimitive  = primitives[start].get();
-        mLeft->mBbox       = mLeft->mPrimitive->mBoundingBox;
-        mRight             = new BoundingVolumeHierarchy();
-        mRight->mPrimitive = primitives[start + 1].get();
-        mRight->mBbox      = mRight->mPrimitive->mBoundingBox;
+        mLeft  = new BoundingVolumeHierarchy(instances[start]);
+        mRight = new BoundingVolumeHierarchy(instances[start + 1]);
     }
     else
     {
@@ -58,14 +51,23 @@ BoundingVolumeHierarchy::BoundingVolumeHierarchy(
         // the longest axis.
 
         // Can't pass args to std::sort callback, so we're doing this
+        int  axis       = mBbox.largestAxis();
         auto comparator = (axis == V_X)   ? BoundingVolumeHierarchy::compare_x
                           : (axis == V_Y) ? BoundingVolumeHierarchy::compare_y
                                           : BoundingVolumeHierarchy::compare_z;
 
-        std::sort(std::begin(primitives) + start, std::begin(primitives) + end, comparator);
-        mLeft  = new BoundingVolumeHierarchy(primitives, start, start + range / 2);
-        mRight = new BoundingVolumeHierarchy(primitives, start + range / 2, end);
+        std::sort(std::begin(instances) + start, std::begin(instances) + end, comparator);
+        mLeft  = new BoundingVolumeHierarchy(instances, start, start + range / 2);
+        mRight = new BoundingVolumeHierarchy(instances, start + range / 2, end);
     }
+}
+
+BoundingVolumeHierarchy::BoundingVolumeHierarchy(Instance &instance)
+{
+    mInstance = &instance;
+    mBbox     = instance.getBoundingBox();
+    mLeft     = nullptr;
+    mRight    = nullptr;
 }
 
 BoundingVolumeHierarchy::~BoundingVolumeHierarchy()
@@ -88,13 +90,13 @@ object::Primitive::Collision BoundingVolumeHierarchy::intersects(const Ray &inco
     // a primitive.
 
     object::Primitive::Collision collision = object::Primitive::Collision::MISSED;
-    if (mPrimitive)
+    if (mInstance)
     {
         // Reached a leaf
         Ray   thisIncoming = Ray(incoming);
         float thisT        = t;
         Color thisColor    = Color(color);
-        collision          = mPrimitive->collide(thisIncoming, thisT, thisColor);
+        collision          = mInstance->collide(thisIncoming, thisT, thisColor);
         if (collision != object::Primitive::Collision::MISSED && thisT < t && thisT > sMinT)
         {
             // We hit something closer than our current mark, so remember it
@@ -144,20 +146,17 @@ void BoundingVolumeHierarchy::destroySubtree(BoundingVolumeHierarchy *subtree)
     }
 }
 
-bool BoundingVolumeHierarchy::compare_x(const std::unique_ptr<object::Primitive> &a,
-                                        const std::unique_ptr<object::Primitive> &b)
+bool BoundingVolumeHierarchy::compare_x(const Instance &a, const Instance &b)
 {
-    return BoundingBox::compare(a->mBoundingBox, b->mBoundingBox, V_X);
+    return BoundingBox::compare(a.getBoundingBox(), b.getBoundingBox(), V_X);
 }
 
-bool BoundingVolumeHierarchy::compare_y(const std::unique_ptr<object::Primitive> &a,
-                                        const std::unique_ptr<object::Primitive> &b)
+bool BoundingVolumeHierarchy::compare_y(const Instance &a, const Instance &b)
 {
-    return BoundingBox::compare(a->mBoundingBox, b->mBoundingBox, V_Y);
+    return BoundingBox::compare(a.getBoundingBox(), b.getBoundingBox(), V_Y);
 }
 
-bool BoundingVolumeHierarchy::compare_z(const std::unique_ptr<object::Primitive> &a,
-                                        const std::unique_ptr<object::Primitive> &b)
+bool BoundingVolumeHierarchy::compare_z(const Instance &a, const Instance &b)
 {
-    return BoundingBox::compare(a->mBoundingBox, b->mBoundingBox, V_Z);
+    return BoundingBox::compare(a.getBoundingBox(), b.getBoundingBox(), V_Z);
 }

@@ -251,7 +251,13 @@ class Matrix
   public:
     float mMatrix[4][4]; // [row][col]
 
-    constexpr Matrix() : mMatrix{} {}
+    // Construct an identity matrix
+    // clang-format off
+    constexpr Matrix() : mMatrix{{1.0, 0.0, 0.0, 0.0},
+                                 {0.0, 1.0, 0.0, 0.0},
+                                 {0.0, 0.0, 1.0, 0.0},
+                                 {0.0, 0.0, 0.0, 1.0}} {}
+    // clang-format on
 
     // rotation vector is in *degrees* around the x, y, and z axes
     constexpr Matrix(const Vector &origin, const Vector &rotation, const Vector &scale) : mMatrix{}
@@ -372,18 +378,19 @@ class Matrix
      */
     constexpr Vector &mul_no_trans(Vector &vec3) const
     {
-        const float homogeneous[4] = {vec3[V_X], vec3[V_Y], vec3[V_Z], 0};
+        Vector homogeneous;
 
         // Multiply M * v, with v being a column vector
         for (int i = 0; i < 3; i++)
         {
-            for (int j = 0; j < 4; j++)
+            for (int j = 0; j < 3; j++)
             {
-                vec3[i] += mMatrix[i][j] * homogeneous[j];
+                homogeneous[i] += mMatrix[i][j] * vec3[j];
             }
         }
 
         // No div by w since w will always be 0 with our 4x4 matrices
+        vec3 = std::move(homogeneous);
         return vec3;
     }
 };

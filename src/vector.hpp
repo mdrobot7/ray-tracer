@@ -341,6 +341,84 @@ class Matrix
     }
 
     /**
+     * @brief Invert this matrix and return a reference to this. Assumes this is
+     * an affine transformation matrix (the bottom row is [0, 0, 0, 1]).
+     *
+     * NOTE: This is a VERY expensive operation. It's recommended to compute this
+     * and store the result somewhere rather than computing on the fly.
+     *
+     * Algorithm thanks to https://stackoverflow.com/a/2625420. 3x3 matrix inverse
+     * math is from a random page on Google, it's easy to find. TLDR:
+     *
+     * A = [ M   b  ]
+     *     [ 0   1  ]
+     *
+     * inv(A) = [ inv(M)   -inv(M) * b ]
+     *          [   0            1     ]
+     *
+     * Please, dear compiler, optimize this mess.
+     */
+    constexpr Matrix &inv()
+    {
+        // clang-format off
+
+        // Compute inverse of the 3x3 matrix in the top left of mMatrix
+        const auto * m = mMatrix; // Make this a bit more concise
+        const float det = m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) -
+                          m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) +
+                          m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+        if (det == 0)
+            throw std::invalid_argument("Matrix is not invertible");
+
+        const float matMinors[3][3] = {{
+                                          m[1][1] * m[2][2] - m[1][2] * m[2][1],
+                                          m[1][0] * m[2][2] - m[1][2] * m[2][0],
+                                          m[1][0] * m[2][1] - m[1][1] * m[2][0],
+                                       },
+                                       {
+                                          m[0][1] * m[2][2] - m[0][2] * m[2][1],
+                                          m[0][0] * m[2][2] - m[0][2] * m[2][0],
+                                          m[0][0] * m[2][1] - m[0][1] * m[2][0],
+                                       },
+                                       {
+                                          m[0][1] * m[1][2] - m[0][2] * m[1][1],
+                                          m[0][0] * m[1][2] - m[0][2] * m[1][0],
+                                          m[0][0] * m[1][1] - m[0][1] * m[1][0],
+                                       }};
+        const float adjugateMat[3][3] = {{ matMinors[0][0], -matMinors[1][0],  matMinors[2][0]},
+                                         {-matMinors[0][1],  matMinors[1][1], -matMinors[2][1]},
+                                         { matMinors[0][2], -matMinors[1][2],  matMinors[2][2]}};
+        float inv[3][3] = {};
+
+        for (int i = 0; i < 3; i++) {
+            for (int j = 0; j < 3; j++) {
+                inv[i][j] = adjugateMat[i][j] / det;
+            }
+        }
+
+        // Construct full inverse matrix
+        float invTimesB[3] = {};
+        for (int i = 0; i < 3; i++) {
+            for (int j = 0; j < 3; j++) {
+                invTimesB[i] += -1.0 * inv[i][j] * m[j][3];
+            }
+        }
+        for (int i = 0; i < 3; i++) {
+            mMatrix[i][3] = invTimesB[i];
+        }
+
+        for (int i = 0; i < 3; i++) {
+            for (int j = 0; j < 3; j++) {
+                mMatrix[i][j] = inv[i][j];
+            }
+        }
+        // Bottom row is already [0, 0, 0, 1] and remains unchanged
+
+        return *this;
+        // clang-format on
+    }
+
+    /**
      * @brief Turn a 3-vector into a homogeneous 4-vector,
      * multiply by the model matrix, convert back to a
      * 3-vector and return.

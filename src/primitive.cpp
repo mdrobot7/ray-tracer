@@ -236,7 +236,7 @@ Quadric::Quadric(const Vector &center, float a2, float b2, float c2, float d2, f
                  float maxOffAxis, const std::string &axis, enum Color::Surface surface,
                  float indexOfRefraction, const Color &color)
 {
-    mOrigin            = center;
+    mOrigin            = Vector(0, 0, 0);
     mA2                = a2;
     mB2                = b2;
     mC2                = c2;
@@ -254,7 +254,7 @@ Quadric::Quadric(const Vector &center, float a2, float b2, float c2, float d2, f
 
 Quadric::Quadric(const YAML::Node &node)
 {
-    mOrigin     = node["origin"].as<Vector>();
+    mOrigin     = Vector(0, 0, 0);
     mA2         = node["a2"].as<float>();
     mB2         = node["b2"].as<float>();
     mC2         = node["c2"].as<float>();
@@ -399,7 +399,7 @@ Sphere::Sphere() {}
 Sphere::Sphere(const Vector &center, float radius, enum Color::Surface surface,
                float indexOfRefraction, const Color &color)
 {
-    mOrigin            = center;
+    mOrigin            = Vector(0, 0, 0);
     mRadius            = radius;
     mSurface           = surface;
     mIndexOfRefraction = indexOfRefraction;
@@ -411,7 +411,7 @@ Sphere::Sphere(const Vector &center, float radius, enum Color::Surface surface,
 
 Sphere::Sphere(const YAML::Node &node)
 {
-    mOrigin  = node["origin"].as<Vector>();
+    mOrigin  = Vector(0, 0, 0);
     mRadius  = node["radius"].as<float>();
     mTexture = NULL;
     mPerlin  = NULL;
@@ -498,7 +498,7 @@ Quad::Quad() {}
 Quad::Quad(const Vector &origin, const Vector &width, const Vector &height,
            enum Color::Surface surface, float indexOfRefraction, const Color &color)
 {
-    mOrigin            = origin;
+    mOrigin            = Vector(0, 0, 0);
     mWidth             = width;
     mHeight            = height;
     mSurface           = surface;
@@ -516,7 +516,7 @@ Quad::Quad(const Vector &origin, const Vector &width, const Vector &height,
 
 Quad::Quad(const YAML::Node &node)
 {
-    mOrigin  = node["origin"].as<Vector>();
+    mOrigin  = Vector(0, 0, 0);
     mWidth   = node["width"].as<Vector>();
     mHeight  = node["height"].as<Vector>();
     mTexture = NULL;
@@ -601,7 +601,7 @@ Model::Model(tinyobj::ObjReader &obj, const Vector &origin, const Vector &rotati
              const Color &color)
     : mObj(obj)
 {
-    mMatrix            = Matrix(origin, rotation, scale);
+    mMatrix            = Matrix();
     mSurface           = surface;
     mIndexOfRefraction = indexOfRefraction;
     mColor             = color;
@@ -610,8 +610,7 @@ Model::Model(tinyobj::ObjReader &obj, const Vector &origin, const Vector &rotati
 
 Model::Model(const YAML::Node &node, tinyobj::ObjReader &obj) : mObj(obj)
 {
-    mMatrix = Matrix(
-        node["origin"].as<Vector>(), node["rotation"].as<Vector>(), node["scale"].as<Vector>());
+    mMatrix = Matrix();
 }
 
 enum Primitive::Collision Model::collide(Ray &incoming, float &t, Color &color) const

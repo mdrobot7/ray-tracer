@@ -262,17 +262,17 @@ class Matrix
     // rotation vector is in *degrees* around the x, y, and z axes
     constexpr Matrix(const Vector &origin, const Vector &rotation, const Vector &scale) : mMatrix{}
     {
-        const float pi_180 = M_PI / 180.0;
-        const float sin_x  = sin(rotation[V_X] * pi_180);
-        const float cos_x  = cos(rotation[V_X] * pi_180);
-        const float sin_y  = sin(rotation[V_Y] * pi_180);
-        const float cos_y  = cos(rotation[V_Y] * pi_180);
-        const float sin_z  = sin(rotation[V_Z] * pi_180);
-        const float cos_z  = cos(rotation[V_Z] * pi_180);
-        float       rotationMat[4][4]{};
-        float       scaleMat[4][4]{};
-        float       translationMat[4][4]{};
-        float       translationScaleMat[4][4]{};
+        const float pi_180                    = M_PI / 180.0;
+        const float sin_x                     = sin(rotation[V_X] * pi_180);
+        const float cos_x                     = cos(rotation[V_X] * pi_180);
+        const float sin_y                     = sin(rotation[V_Y] * pi_180);
+        const float cos_y                     = cos(rotation[V_Y] * pi_180);
+        const float sin_z                     = sin(rotation[V_Z] * pi_180);
+        const float cos_z                     = cos(rotation[V_Z] * pi_180);
+        float       rotationMat[4][4]         = {};
+        float       scaleMat[4][4]            = {};
+        float       translationMat[4][4]      = {};
+        float       translationScaleMat[4][4] = {};
 
         // Assemble rotation, scale, and translation matrices
         // Rotation is X, then Y, then Z

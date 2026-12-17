@@ -19,6 +19,7 @@ class Instance
     constexpr Instance &operator=(const Instance &copy_from)
     {
         mMatrix    = copy_from.mMatrix;
+        mMatrixInv = copy_from.mMatrixInv;
         mPrimitive = copy_from.mPrimitive;
         mBbox      = copy_from.mBbox;
         return *this;
@@ -44,7 +45,8 @@ class Instance
 
   private:
     Matrix             mMatrix;
-    object::Primitive &mPrimitive;
+    Matrix             mMatrixInv;
+    object::Primitive *mPrimitive;
     BoundingBox        mBbox;
 
     /**

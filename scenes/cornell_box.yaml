@@ -7,7 +7,7 @@ camera:
   rotation: [0, 0, 0]
   focalLength: 0.5
   emissiveGain: 2.5
-  defocusAngle: 0 # Larger = more blur, 0 = no blur
+  defocusAngle: 0.01 # Larger = more blur, 0 = no blur
 
 textures:
   - &checkerboardTex
@@ -22,49 +22,49 @@ models:
 primitives:
   - &floor
     type: "quad"
-    width:  [200, 0, 0]
+    width: [200, 0, 0]
     height: [0, 0, -200]
     surface: "diffuse"
     texture: *checkerboardTex
     perlin: false
   - &leftWall
     type: "quad"
-    width:  [0, 0, -200]
+    width: [0, 0, -200]
     height: [0, 200, 0]
     surface: "diffuse"
     texture: 0x00FF00
     perlin: false
   - &backWall
     type: "quad"
-    width:  [200, 0, 0]
+    width: [200, 0, 0]
     height: [0, 200, 0]
     surface: "diffuse"
     texture: 0xFFFFFF
     perlin: false
   - &rightWall
     type: "quad"
-    width:  [0, 0, 200]
+    width: [0, 0, 200]
     height: [0, 200, 0]
     surface: "diffuse"
     texture: 0xFF0000
     perlin: false
   - &ceiling
     type: "quad"
-    width:  [-200, 0, 0]
+    width: [-200, 0, 0]
     height: [0, 0, -200]
     surface: "diffuse"
     texture: 0xFFFFFF
     perlin: false
   - &light
     type: "quad"
-    width:  [-100, 0, 0]
+    width: [-100, 0, 0]
     height: [0, 0, -100]
     surface: "emissive"
     texture: 0xFFFFFF
     perlin: false
   - &frontWall
     type: "quad"
-    width:  [-200, 0, 0]
+    width: [-200, 0, 0]
     height: [0, 200, 0]
     surface: "diffuse"
     texture: 0xFFFFFF
@@ -127,8 +127,7 @@ primitives:
     surface: "diffuse"
     texture: 0xDA3CE6
     perlin: false
-  - &cone
-    # An upside-down cone with a height of 10
+  - &cone # An upside-down cone with a height of 10
     type: "quadric"
     a2: 1
     b2: -1
@@ -136,7 +135,7 @@ primitives:
     d2: 0
     maxOnAxis: 15
     maxOffAxis: 15
-    axis: "y"
+    axis: "y" # Axis the quadric is centered on
     surface: "diffuse"
     texture: 0x5C79E0
     perlin: false
@@ -151,36 +150,34 @@ primitives:
 # rotation, and scaling.
 instances:
   - primitive: *floor
-    origin: [-30, 20, -60]
+    origin: [-100, 0, 0]
   - primitive: *leftWall
-    origin: [-30, 20, -60]
+    origin: [-100, 0, 0]
   - primitive: *backWall
-    origin: [-30, 20, -60]
+    origin: [-100, 0, -200]
   - primitive: *rightWall
-    origin: [-30, 20, -60]
+    origin: [100, 0, -200]
   - primitive: *ceiling
-    origin: [-30, 20, -60]
+    origin: [100, 200, 0]
   - primitive: *light
-    origin: [-30, 20, -60]
+    origin: [50, 199.99, -75]
   - primitive: *frontWall
-    origin: [-30, 20, -60]
+    origin: [100, 0, 0]
   - primitive: *duweSphere
-    origin: [-30, 20, -60]
+    origin: [0, 15, -130]
   - primitive: *mirrorSphere
-    origin: [-30, 20, -60]
+    origin: [-50, 30, -140]
   - primitive: *glassSphere
-    origin: [-30, 20, -60]
-  - primitive: *duweTriangle
-    origin: [0, 0, 0]
+    origin: [50, 30, -150]
+  - primitive: *duweTriangle # Identity
   - primitive: *cloudSphere
-    origin: [-30, 20, -60]
+    origin: [-60, 30, -80]
   - primitive: *perlinSphere
-    origin: [-30, 20, -60]
-  - primitive: *roofAboveGlass
-    # Triangles are immutable
+    origin: [60, 30, -60]
+  - primitive: *roofAboveGlass # Identity
   - primitive: *cone
-    origin: [-30, 20, -60]
+    origin: [20, 5, -80]
   - primitive: *suzanne
     origin: [-30, 20, -60]
-    rotation: [0, 0, 0] # Rotation about the X, Y, and Z axes *in that order* in *degrees*
+    rotation: [0, -10, 45] # Rotation about the X, Y, and Z axes *in that order* in *degrees*
     scale: [10, 10, 10]

@@ -27,8 +27,8 @@ BoundingVolumeHierarchy::BoundingVolumeHierarchy(std::vector<Instance> &instance
     mRight    = nullptr;
 
     // Find the longest axis
-    mBbox = BoundingBox();
-    for (size_t i = start; i < end; i++)
+    mBbox = instances[start].getBoundingBox();
+    for (size_t i = start + 1; i < end; i++)
     {
         mBbox.merge(instances[i].getBoundingBox());
     }
@@ -38,7 +38,7 @@ BoundingVolumeHierarchy::BoundingVolumeHierarchy(std::vector<Instance> &instance
     if (range == 1)
     {
         mInstance = &instances[start];
-        mBbox     = mInstance->getBoundingBox();
+        // Bounding box already set
     }
     else if (range == 2)
     {

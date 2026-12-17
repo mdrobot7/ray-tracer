@@ -78,7 +78,7 @@ int main(int argc, char *argv[])
 
         std::cout << "Generating bounding volumes..." << std::endl;
         BoundingVolumeHierarchy *bvh =
-            new BoundingVolumeHierarchy(s.mPrimitives); // Must be heap alloc
+            new BoundingVolumeHierarchy(s.mInstances); // Must be heap alloc
 
         Render render(s, *bvh, width, height, antiAliasingLevel, jobs, depth);
         std::cout << "Launching renderer..." << std::endl;

@@ -2,8 +2,8 @@
 
 #include "boundingBox.hpp"
 #include "color.hpp"
+#include "instance.hpp"
 #include "ray.hpp"
-#include "scene.hpp"
 #include <vector>
 
 class BoundingVolumeHierarchy
@@ -12,13 +12,10 @@ class BoundingVolumeHierarchy
     // Intersection time must be larger than this, reduces shadow acne
     static constexpr float sMinT = 0.001;
 
-    object::Primitive *mPrimitive;
-    BoundingBox        mBbox;
-
     BoundingVolumeHierarchy();
-    BoundingVolumeHierarchy(std::vector<std::unique_ptr<object::Primitive>> &primitives);
-    BoundingVolumeHierarchy(std::vector<std::unique_ptr<object::Primitive>> &primitives,
-                            size_t start, size_t end);
+    BoundingVolumeHierarchy(std::vector<Instance> &instances);
+    BoundingVolumeHierarchy(std::vector<Instance> &instances, size_t start, size_t end);
+    BoundingVolumeHierarchy(Instance &instance);
     ~BoundingVolumeHierarchy();
 
     /**
@@ -38,12 +35,12 @@ class BoundingVolumeHierarchy
     BoundingVolumeHierarchy *mLeft;
     BoundingVolumeHierarchy *mRight;
 
+    Instance   *mInstance;
+    BoundingBox mBbox;
+
     void destroySubtree(BoundingVolumeHierarchy *subtree);
 
-    static bool compare_x(const std::unique_ptr<object::Primitive> &a,
-                          const std::unique_ptr<object::Primitive> &b);
-    static bool compare_y(const std::unique_ptr<object::Primitive> &a,
-                          const std::unique_ptr<object::Primitive> &b);
-    static bool compare_z(const std::unique_ptr<object::Primitive> &a,
-                          const std::unique_ptr<object::Primitive> &b);
+    static bool compare_x(const Instance &a, const Instance &b);
+    static bool compare_y(const Instance &a, const Instance &b);
+    static bool compare_z(const Instance &a, const Instance &b);
 };
